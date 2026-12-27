@@ -16,8 +16,6 @@
     --cyan:#0284c7;
     --blue:#2563eb;
     --amber:#d97706;
-    --green:#059669;
-    --purple:#7c3aed;
   }
   *{
     box-sizing:border-box;
@@ -676,4 +674,322 @@ function buildGridFor(year, month){
       const cd = continuousDay(year, month, d);
       row.push(shiftOf(op, cd));
     }
-    g.push(row)
+    g.push(row);
+  });
+
+  ASSISTANTS.forEach((_, idx) => {
+    const row = [];
+    for (let d = 1; d <= days; d++){
+      const cd = continuousDay(year, month, d);
+      const onDuty = (cd % 2 === 1) ? (idx === 0) : (idx === 1);
+      row.push(onDuty ? 'D' : 'OFF');
+    }
+    g.push(row);
+  });
+
+  return g;
+}
+
+function initSchedule(){
+  currentMonth = parseInt(monthSel.value, 10);
+  currentYear  = parseInt(yearSel.value, 10);
+  daysInMonth  = new Date(currentYear, currentMonth + 1, 0).getDate();
+  grid = buildGridFor(currentYear, currentMonth);
+  dragSrc = null;
+
+  todayFlags = [];
+  for (let d = 1; d <= daysInMonth; d++){
+    const date = new Date(currentYear, currentMonth, d);
+    todayFlags[d] = date.toDateString() === today.toDateString();
+  }
+
+  document.getElementById('title').textContent =
+    `KSEB Substation — ${MONTHS[currentMonth]} ${currentYear}`;
+
+  renderHeader();
+  renderBody();
+  renderSummary();
+}
+
+/* ------------------------- helpers ------------------------- */
+function countRow(row){
+  const c = {A:0, B:0, C:0, D:0, OFF:0};
+  row.forEach(v => c[v]++);
+  return c;
+}
+function totalOf(c){ return c.A + c.B + c.C + c.D; }
+
+/* ------------------------- render header ------------------------- */
+function renderHeader(){
+  let row1 = `<tr><th class="name-col" rowspan="2">Operator</th>`;
+  let row2 = `<tr>`;
+  for (let d = 1; d <= daysInMonth; d++){
+    const date   = new Date(currentYear, currentMonth, d);
+    const isWknd = date.getDay() === 0 || date.getDay() === 6;
+    const cls = [
+      isWknd ? 'wknd' : '',
+      todayFlags[d] ? 'today-col' : ''
+    ].filter(Boolean).join(' ');
+
+    row1 += `<th class="${cls}">${d}</th>`;
+    row2 += `<th class="${cls}">${date.toLocaleDateString('en-US',{weekday:'short'})}</th>`;
+  }
+  row1 += `<th class="total-col" rowspan="2">Total<br>Duties</th></tr>`;
+  row2 += `</tr>`;
+  thead.innerHTML = row1 + row2;
+}
+
+/* ------------------------- render body ------------------------- */
+function renderBody(){
+  let html = '';
+
+  grid.forEach((row, r) => {
+    const isAssistant = r >= OPS.length;
+    const name = isAssistant ? ASSISTANTS[r - OPS.length] : OPS[r].name;
+    const tag  = isAssistant ? '<span class="tag">Assistant · D</span>' : '';
+    const sep  = (r === OPS.length) ? 'sep' : '';
+
+    const c     = countRow(row);
+    const total = totalOf(c);
+
+    html += `<tr class="${sep}"><th class="name-col">${name}${tag}</th>`;
+
+    row.forEach((val, idx) => {
+      const day   = idx + 1;
+      const dutyCls = val === 'OFF' ? 'off' : val.toLowerCase();
+      const cls = `cell ${dutyCls}${todayFlags[day] ? ' today-col' : ''}`;
+      const draggable = val === 'OFF' ? 'false' : 'true';
+
+      html += `<td class="${cls}" data-row="${r}" data-day="${day}" draggable="${draggable}">${val === 'OFF' ? '·' : val}</td>`;
+    });
+
+    html += `
+      <td class="total-cell${total === 0 ? ' zero' : ''}">
+        <span class="tot-num">${total}</span>
+      </td>`;
+
+    html += '</tr>';
+  });
+
+  tbody.innerHTML = html;
+}
+
+/* ------------------------- render summary ------------------------- */
+function renderSummary(){
+  const counts = {A:0, B:0, C:0, D:0, OFF:0};
+  let grand = 0;
+
+  grid.forEach(row => {
+    const c = countRow(row);
+    counts.A += c.A; counts.B += c.B; counts.C += c.C; counts.D += c.D;
+    counts.OFF += c.OFF;
+    grand += totalOf(c);
+  });
+
+  tfoot.innerHTML = `
+    <tr>
+      <th class="name-col">Grand Totals</th>
+      <td class="summary-cell" colspan="${daysInMonth}">
+        <span class="chip a">A: ${counts.A}</span>
+        <span class="chip b">B: ${counts.B}</span>
+        <span class="chip c">C: ${counts.C}</span>
+        <span class="chip d">D: ${counts.D}</span>
+        <span class="chip off">Off: ${counts.OFF}</span>
+      </td>
+      <td class="total-cell">
+        <span class="tot-num">${grand}</span>
+      </td>
+    </tr>`;
+}
+
+/* ------------------------- same-day drag & drop ------------------------- */
+function isValidTarget(srcRow, srcDay, tgtRow, tgtDay){
+  if (tgtDay !== srcDay) return false;
+  if (tgtRow === srcRow) return false;
+  return true;
+}
+
+tbody.addEventListener('dragstart', e => {
+  const td = e.target.closest('td.cell');
+  if (!td) return;
+  const row = +td.dataset.row;
+  const day = +td.dataset.day;
+  const val = grid[row][day - 1];
+  if (val === 'OFF'){ e.preventDefault(); return; }
+
+  dragSrc = {row, day, val};
+  e.dataTransfer.setData('text/plain', JSON.stringify(dragSrc));
+  e.dataTransfer.effectAllowed = 'move';
+  td.classList.add('dragging');
+
+  tbody.querySelectorAll(`td.cell[data-day="${day}"]`).forEach(c => c.classList.add('drop-col'));
+});
+
+tbody.addEventListener('dragend', e => {
+  const td = e.target.closest('td.cell');
+  if (td) td.classList.remove('dragging');
+  document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  tbody.querySelectorAll('.drop-col').forEach(el => el.classList.remove('drop-col'));
+  dragSrc = null;
+});
+
+tbody.addEventListener('dragover', e => {
+  if (!dragSrc) return;
+  const td = e.target.closest('td.cell');
+  if (!td) return;
+
+  const tgtRow = +td.dataset.row;
+  const tgtDay = +td.dataset.day;
+  if (!isValidTarget(dragSrc.row, dragSrc.day, tgtRow, tgtDay)) return;
+
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  td.classList.add('drag-over');
+});
+
+tbody.addEventListener('dragleave', e => {
+  const td = e.target.closest('td.cell');
+  if (td) td.classList.remove('drag-over');
+});
+
+tbody.addEventListener('drop', e => {
+  if (!dragSrc) return;
+  const td = e.target.closest('td.cell');
+  if (!td) return;
+
+  const tgtRow = +td.dataset.row;
+  const tgtDay = +td.dataset.day;
+  if (!isValidTarget(dragSrc.row, dragSrc.day, tgtRow, tgtDay)) return;
+
+  e.preventDefault();
+  td.classList.remove('drag-over');
+
+  const srcRow = dragSrc.row;
+  const srcDay = dragSrc.day;
+  const srcVal = grid[srcRow][srcDay - 1];
+  const tgtVal = grid[tgtRow][tgtDay - 1];
+
+  grid[srcRow][srcDay - 1] = tgtVal;
+  grid[tgtRow][tgtDay - 1] = srcVal;
+
+  dragSrc = null;
+
+  renderBody();
+  renderSummary();
+});
+
+/* ------------------------- dropdown events ------------------------- */
+monthSel.addEventListener('change', initSchedule);
+yearSel.addEventListener('change', initSchedule);
+
+/* --------------------------- start --------------------------- */
+initSchedule();
+
+/* ==================================================================
+   LIGHT-THEME ELECTRICITY ANIMATION CANVAS
+================================================================== */
+const canvas = document.getElementById('powerCanvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+let particles = [];
+let arcs = [];
+
+function resizeCanvas(){
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function createParticles(){
+  particles = [];
+  const count = Math.min(55, Math.floor((W * H) / 32000));
+  for (let i = 0; i < count; i++){
+    particles.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 0.45,
+      vy: (Math.random() - 0.5) * 0.45,
+      r: Math.random() * 1.5 + 0.5,
+      hue: Math.random() > 0.55 ? 200 : 38
+    });
+  }
+}
+createParticles();
+
+function spawnArc(){
+  if (Math.random() > 0.06) return;
+  const startX = Math.random() * W;
+  const startY = Math.random() * H * 0.55;
+  const segments = [];
+  let x = startX, y = startY;
+  const steps = 5 + Math.floor(Math.random() * 4);
+  for (let i = 0; i < steps; i++){
+    x += (Math.random() - 0.5) * 65;
+    y += Math.random() * 30 + 8;
+    segments.push({x, y});
+  }
+  arcs.push({
+    pts: [{x: startX, y: startY}, ...segments],
+    life: 1,
+    decay: 0.07 + Math.random() * 0.04,
+    color: Math.random() > 0.5 ? '#0284c7' : '#d97706'
+  });
+}
+
+function drawBackground(){
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(2,132,199,0.055)';
+  ctx.lineWidth = 1;
+  const gridSize = 52;
+  for (let x = 0; x < W; x += gridSize){
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y < H; y += gridSize){
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  for (let p of particles){
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0) p.x = W;
+    if (p.x > W) p.x = 0;
+    if (p.y < 0) p.y = H;
+    if (p.y > H) p.y = 0;
+
+    ctx.beginPath();
+    ctx.fillStyle = `hsla(${p.hue}, 85%, 55%, 0.38)`;
+    ctx.shadowColor = `hsla(${p.hue}, 90%, 50%, 0.55)`;
+    ctx.shadowBlur = 5;
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+
+  spawnArc();
+  for (let i = arcs.length - 1; i >= 0; i--){
+    const a = arcs[i];
+    a.life -= a.decay;
+    if (a.life <= 0){ arcs.splice(i, 1); continue; }
+
+    ctx.save();
+    ctx.globalAlpha = a.life * 0.38;
+    ctx.strokeStyle = a.color;
+    ctx.lineWidth = 1.3;
+    ctx.shadowColor = a.color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(a.pts[0].x, a.pts[0].y);
+    for (let j = 1; j < a.pts.length; j++) ctx.lineTo(a.pts[j].x, a.pts[j].y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(drawBackground);
+}
+
+drawBackground();
+</script>
+</body>
+</html>
