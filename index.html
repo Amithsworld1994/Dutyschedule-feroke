@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KSEB Substation Duty Schedule</title>
+<style>
+  :root{
+    --bg-top:#eef6ff;
+    --bg-bottom:#ffffff;
+    --card:#ffffff;
+    --card-alt:#f8fbff;
+    --border:#dbe7f5;
+    --border-strong:#bfd7ee;
+    --text:#0f172a;
+    --muted:#64748b;
+    --cyan:#0284c7;
+    --blue:#2563eb;
+    --amber:#d97706;
+    --green:#059669;
+    --purple:#7c3aed;
+  }
+  *{box-sizing:border-box}
+  html,body{min-height:100%}
+  body{
+    margin:0; padding:24px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(circle at 15% 0%, #dbeafe 0%, var(--bg-top) 45%, var(--bg-bottom) 100%);
+    color: var(--text);
+    overflow-x:hidden;
+  }
+
+  /* subtle electricity background canvas */
+  #powerCanvas{
+    position:fixed; inset:0; width:100%; height:100%;
+    z-index:0; pointer-events:none; opacity:.85;
+  }
+
+  .wrap{
+    position:relative; z-index:1;
+    max-width:1450px; margin:0 auto;
+  }
+
+  /* ---- header ---- */
+  .header{
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+    margin-bottom:16px;
+    padding:14px 18px;
+    background: rgba(255,255,255,.92);
+    border:1px solid var(--border-strong);
+    border-radius:14px;
+    box-shadow:0 6px 20px rgba(2,132,199,.08);
+    position:relative;
+    overflow:hidden;
+    backdrop-filter: blur(6px);
+  }
+  .header::after{
+    content:'';
+    position:absolute; bottom:0; left:0; right:0; height:3px;
+    background:linear-gradient(90deg, transparent, #38bdf8, #f59e0b, #38bdf8, transparent);
+    background-size:200% 100%;
+    animation: currentFlow 3.2s linear infinite;
+  }
+  @keyframes currentFlow{
+    0%{background-position:200% 0}
+    100%{background-position:-200% 0}
+  }
+  .bolt{
+    width:38px; height:38px; flex:0 0 auto;
+    filter: drop-shadow(0 2px 6px rgba(245,158,11,.45));
+    animation: boltPulse 2.4s ease-in-out infinite;
+  }
+  @keyframes boltPulse{
+    0%,100%{transform:scale(1) rotate(0deg);}
+    15%{transform:scale(1.1) rotate(-4deg);}
+    30%{transform:scale(1) rotate(2deg);}
+    50%{transform:scale(1.05) rotate(0deg);}
+  }
+  .title-block{
+    flex:1 1 220px;
+    min-width:200px;
+  }
+  .title-block h1{
+    margin:0; font-size:1.35rem; letter-spacing:.01em;
+    white-space:normal;
+    background:linear-gradient(90deg,#0369a1,#2563eb,#b45309);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .kseb-badge{
+    font-size:.7rem; font-weight:800; letter-spacing:.07em;
+    text-transform:uppercase;
+    padding:6px 11px; border-radius:999px;
+    background:#e0f2fe;
+    border:1px solid #7dd3fc;
+    color:#0369a1;
+    box-shadow:0 2px 8px rgba(2,132,199,.12);
+    white-space:nowrap;
+  }
+
+  /* ---- controls: month & year dropdowns + print ---- */
+  .controls{
+    display:flex; gap:14px; flex-wrap:wrap; align-items:center;
+    margin-bottom:16px;
+    padding:12px 16px;
+    background: var(--card);
+    border:1px solid var(--border);
+    border-radius:12px;
+    box-shadow:0 4px 16px rgba(15,23,42,.05);
+  }
+  .ctrl-group{
+    display:flex; align-items:center; gap:8px;
+  }
+  .ctrl-group label{
+    font-size:.74rem; text-transform:uppercase; letter-spacing:.07em;
+    color:#0369a1; font-weight:800;
+  }
+  select{
+    appearance:none; -webkit-appearance:none;
+    padding:8px 34px 8px 12px;
+    border-radius:9px;
+    border:1px solid #bfdbfe;
+    background: #ffffff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 10px center;
+    color:#0f172a;
+    font:inherit; font-size:.9rem; font-weight:600;
+    cursor:pointer;
+    transition:border-color .2s, box-shadow .2s;
+    min-width:110px;
+  }
+  select:hover, select:focus{
+    outline:none;
+    border-color:var(--cyan);
+    box-shadow:0 0 0 3px rgba(56,189,248,.25);
+  }
+
+  .print-btn{
+    margin-left:auto;
+    display:inline-flex; align-items:center; gap:7px;
+    padding:8px 16px;
+    border-radius:9px;
+    border:1px solid #0284c7;
+    background:linear-gradient(180deg,#0ea5e9,#0284c7);
+    color:#fff;
+    font:inherit; font-size:.86rem; font-weight:700;
+    cursor:pointer;
+    box-shadow:0 3px 10px rgba(2,132,199,.25);
+    transition:transform .15s, box-shadow .15s, filter .15s;
+  }
+  .print-btn:hover{
+    filter:brightness(1.06);
+    box-shadow:0 4px 14px rgba(2,132,199,.35);
+  }
+  .print-btn:active{ transform:translateY(1px); }
+
+  /* ---- scrollable grid ---- */
+  .grid-scroll{
+    overflow-x:auto;
+    background: var(--card);
+    border-radius:14px;
+    border:1px solid var(--border-strong);
+    box-shadow:0 8px 28px rgba(15,23,42,.07);
+  }
+  table.sched{
+    border-collapse:separate;
+    border-spacing:0;
+    width:max-content;
+    min-width:100%;
+    font-size:.8rem;
+  }
+  table.sched th,
+  table.sched td{
+    border-right:1px solid #e8f0fa;
+    border-bottom:1px solid #e8f0fa;
+    padding:6px 4px;
+    text-align:center;
+    white-space:nowrap;
+  }
+
+  /* header */
+  table.sched thead th{
+    background:#e8f3ff;
+    color:#0369a1;
+    font-size:.72rem; font-weight:800; letter-spacing:.03em;
+    border-bottom:2px solid #bfdbfe;
+  }
+  table.sched thead th.wknd{ color:#dc2626; }
+  table.sched thead th.name-col{
+    position:sticky; left:0; z-index:4;
+    background:#dbeafe;
+    color:#0c4a6e;
+    text-align:left; padding-left:14px;
+    min-width:140px; vertical-align:middle;
+    border-right:2px solid #93c5fd;
+  }
+  table.sched thead th.total-col{
+    position:sticky; right:0; z-index:4;
+    background:#fef3c7;
+    color:#92400e;
+    min-width:90px; border-left:2px solid #fcd34d;
+  }
+
+  /* operator name column (sticky left) */
+  table.sched tbody th.name-col{
+    position:sticky; left:0; z-index:2;
+    background:#f8fbff;
+    color:#0f172a;
+    text-align:left; padding-left:14px;
+    font-weight:700; min-width:140px;
+    border-right:2px solid #cbd5e1;
+  }
+  table.sched tbody th.name-col .tag{
+    display:block; font-size:.6rem; font-weight:700;
+    color:#0284c7; letter-spacing:.06em; text-transform:uppercase;
+  }
+  table.sched tbody tr.sep th,
+  table.sched tbody tr.sep td{ border-top:2px solid #93c5fd; }
+
+  /* duty cells */
+  td.cell{
+    font-weight:800; font-size:.82rem;
+    min-width:38px; position:relative;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  td.cell.a{
+    background:#d1fae5; color:#065f46;
+    box-shadow: inset 0 0 0 1px rgba(16,185,129,.15);
+  }
+  td.cell.b{
+    background:#dbeafe; color:#1e40af;
+    box-shadow: inset 0 0 0 1px rgba(59,130,246,.15);
+  }
+  td.cell.c{
+    background:#ede9fe; color:#5b21b6;
+    box-shadow: inset 0 0 0 1px rgba(139,92,246,.18);
+  }
+  td.cell.d{
+    background:#ffedd5; color:#9a3412;
+    box-shadow: inset 0 0 0 1px rgba(245,158,11,.2);
+  }
+  td.cell.off{
+    background:#f8fafc; color:#cbd5e1; font-weight:400;
+  }
+
+  /* drag & drop */
+  td.cell[draggable="true"]{ cursor:grab; }
+  td.cell[draggable="true"]:hover{
+    transform:scale(1.07); z-index:3;
+    box-shadow:0 3px 10px rgba(2,132,199,.28);
+  }
+  td.cell[draggable="true"]:active{ cursor:grabbing; }
+  td.cell.dragging{ opacity:.35; transform:scale(.95); }
+
+  td.cell.drop-col{ box-shadow: inset 0 0 0 1px rgba(2,132,199,.35); }
+  td.cell.drag-over{ box-shadow: inset 0 0 0 3px #0284c7, 0 0 12px rgba(2,132,199,.35); }
+
+  td.cell.moved{
+    outline:2px dashed #f59e0b;
+    outline-offset:-2px;
+    background-image:linear-gradient(135deg, rgba(245,158,11,.2), transparent 60%);
+    box-shadow:0 0 8px rgba(245,158,11,.35), inset 0 0 6px rgba(245,158,11,.18);
+  }
+  td.cell.moved::after{
+    content:'⚡';
+    position:absolute; top:-1px; right:1px;
+    font-size:9px; color:#d97706;
+    text-shadow:0 0 4px rgba(245,158,11,.6);
+  }
+
+  .today-col{ box-shadow: inset 0 0 0 2px #f59e0b; }
+
+  /* total column (sticky right) */
+  table.sched tbody td.total-cell{
+    position:sticky; right:0; z-index:2;
+    background:#fffbeb;
+    border-left:2px solid #fcd34d;
+    min-width:90px;
+    padding:6px 8px;
+    text-align:center;
+    vertical-align:middle;
+  }
+  td.total-cell .tot-num{
+    display:block;
+    font-size:1.06rem; font-weight:800;
+    color:#b45309;
+    font-variant-numeric:tabular-nums;
+  }
+  td.total-cell.zero .tot-num{ color:#cbd5e1; }
+
+  /* footer */
+  table.sched tfoot th.name-col{
+    position:sticky; left:0; z-index:2;
+    background:#f1f5f9; text-align:left; padding-left:14px;
+    font-weight:800; min-width:140px; color:#0f172a;
+    border-right:2px solid #cbd5e1;
+    border-top:2px solid #93c5fd;
+  }
+  table.sched tfoot td.summary-cell{
+    background:#f1f5f9; text-align:left; padding:10px 14px;
+    border-top:2px solid #93c5fd;
+  }
+  table.sched tfoot td.total-cell{
+    position:sticky; right:0; z-index:2;
+    background:#fef3c7;
+    border-left:2px solid #fcd34d;
+    border-top:2px solid #93c5fd;
+    min-width:90px;
+    padding:6px 8px;
+    text-align:center;
+  }
+  table.sched tfoot td.total-cell .tot-num{ font-size:1.16rem; }
+
+  .chip{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:3px 10px; border-radius:999px;
+    font-size:.76rem; font-weight:700; margin-right:8px;
+    border:1px solid transparent;
+  }
+  .chip.a{ background:#d1fae5; color:#065f46; border-color:#6ee7b7; }
+  .chip.b{ background:#dbeafe; color:#1e40af; border-color:#93c5fd; }
+  .chip.c{ background:#ede9fe; color:#5b21b6; border-color:#c4b5fd; }
+  .chip.d{ background:#ffedd5; color:#9a3412; border-color:#fdba74; }
+  .chip.off{ background:#f1f5f9; color:#64748b; border-color:#cbd5e1; }
+
+  .noscript-msg{
+    margin-top:16px; padding:14px; border-radius:10px;
+    background:#fef2f2; border:1px solid #fecaca; color:#991b1b;
+    font-weight:600; font-size:.9rem;
+  }
+
+  @media print{
+    body{background:#fff !important;color:#000 !important;padding:0}
+    #powerCanvas{display:none !important}
+    .controls{display:none !important}
+    .header{
+      background:#fff !important;color:#000 !important;
+      border-color:#999 !important;box-shadow:none !important;
+    }
+    .header::after{display:none}
+    .title-block h1{
+      -webkit-text-fill-color:#000 !important;color:#000 !important;
+    }
+    .kseb-badge{color:#000 !important;border-color:#999 !important;background:#f3f4f6 !important;box-shadow:none !important}
+    .grid-scroll{overflow:visible !important;box-shadow:none !important;background:#fff !important;border-color:#ccc !important}
+    table.sched{font-size:8.5px;width:100%}
+    table.sched th, table.sched td{padding:3px 1px;color:#000 !important}
+    table.sched thead th{background:#eee !important;color:#000 !important;border-bottom:1px solid #999 !important}
+    table.sched thead th.name-col,
+    table.sched thead th.total-col{
+      position:static !important;min-width:60px;background:#eee !important;color:#000 !important;
+    }
+    table.sched tbody th.name-col,
+    table.sched tfoot th.name-col{
+      position:static !important;background:#f5f5f5 !important;color:#000 !important;min-width:60px;
+    }
+    table.sched tbody td.total-cell,
+    table.sched tfoot td.total-cell{
+      position:static !important;background:#f5f5f5 !important;color:#000 !important;min-width:60px;
+    }
+    td.cell.a,td.cell.b,td.cell.c,td.cell.d{
+      background:#f3f4f6 !important;color:#000 !important;box-shadow:none !important;
+    }
+    td.cell.off{background:#fff !important;color:#999 !important}
+    td.cell.moved{outline:none !important;background-image:none !important;box-shadow:none !important}
+    td.cell.moved::after{display:none !important}
+    .today-col{box-shadow:none !important}
+    td.total-cell .tot-num{color:#000 !important;font-size:9px !important}
+    .chip{background:#eee !important;color:#000 !important;border-color:#ccc !important}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="powerCanvas"></canvas>
+
+<div class="wrap">
+
+  <div class="header">
+    <svg class="bolt" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M13 2L4 14H11L10 22L20 9H13L13 2Z" fill="url(#boltGrad)" stroke="#d97706" stroke-width="1.2" stroke-linejoin="round"/>
+      <defs>
+        <linearGradient id="boltGrad" x1="4" y1="2" x2="20" y2="22" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#fde047"/>
+          <stop offset="0.5" stop-color="#38bdf8"/>
+          <stop offset="1" stop-color="#f59e0b"/>
+        </linearGradient>
+      </defs>
+    </svg>
+    <div class="title-block">
+      <h1 id="title">KSEB Substation Duty Schedule</h1>
+    </div>
+    <div class="kseb-badge">⚡ 33/11kV Substation</div>
+  </div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <label for="month">Month</label>
+      <select id="month">
+        <option value="0" selected>January</option>
+        <option value="1">February</option>
+        <option value="2">March</option>
+        <option value="3">April</option>
+        <option value="4">May</option>
+        <option value="5">June</option>
+        <option value="6">July</option>
+        <option value="7">August</option>
+        <option value="8">September</option>
+        <option value="9">October</option>
+        <option value="10">November</option>
+        <option value="11">December</option>
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <label for="year">Year</label>
+      <select id="year">
+        <option value="2024">2024</option>
+        <option value="2025">2025</option>
+        <option value="2026">2026</option>
+        <option value="2027">2027</option>
+        <option value="2028">2028</option>
+        <option value="2029">2029</option>
+        <option value="2030">2030</option>
+      </select>
+    </div>
+    <button class="print-btn" onclick="window.print()" title="Print duty schedule">
+      🖨️ Print Schedule
+    </button>
+  </div>
+
+  <div class="grid-scroll">
+    <table class="sched">
+      <thead id="thead"></thead>
+      <tbody id="tbody"></tbody>
+      <tfoot id="tfoot"></tfoot>
+    </table>
+  </div>
+
+  <noscript>
+    <div class="noscript-msg">
+      ⚠️ JavaScript is required to generate the duty table. Please open this file in a real browser (Chrome, Edge, Firefox, Safari) with JavaScript enabled.
+    </div>
+  </noscript>
+
+</div>
+
+<script>
+/* ------------------------------------------------------------------
+   CONTINUOUS ROTATION MODEL
+   Pattern flows seamlessly across month boundaries.
+------------------------------------------------------------------- */
+const MONTHS = ['January','February','March','April','May','June',
+                'July','August','September','October','November','December'];
+
+const OPS = [
+  { name:'Jinesh',   aStart:1 },
+  { name:'Anul',     aStart:7 },
+  { name:'Liju',     aStart:6 },
+  { name:'Shibu',    aStart:5 },
+  { name:'Vishnu',   aStart:4 },
+  { name:'Shibeesh', aStart:3 },
+  { name:'X',        aStart:2 }
+];
+
+const ASSISTANTS = ['Reneesh', 'Amith'];
+
+const today = new Date();
+const DEFAULT_YEAR = today.getMonth() === 11 ? today.getFullYear() + 1 : today.getFullYear();
+const EPOCH = new Date(DEFAULT_YEAR, 0, 1);
+
+function continuousDay(year, month, day){
+  const d = new Date(year, month, day);
+  return Math.round((d - EPOCH) / 86400000) + 1;
+}
+
+function shiftOf(op, contDay){
+  const p = ((contDay - op.aStart) % 7 + 7) % 7;
+  if (p === 0) return 'A';
+  if (p === 1) return 'B';
+  if (p === 2) return 'C';
+  return 'OFF';
+}
+
+/* ------------------------- state ------------------------- */
+const monthSel = document.getElementById('month');
+const yearSel  = document.getElementById('year');
+const thead = document.getElementById('thead');
+const tbody = document.getElementById('tbody');
+const tfoot = document.getElementById('tfoot');
+
+/* Ensure the default year is present in the year dropdown */
+if (![...yearSel.options].some(o => +o.value === DEFAULT_YEAR)){
+  const o = document.createElement('option');
+  o.value = DEFAULT_YEAR;
+  o.textContent = DEFAULT_YEAR;
+  yearSel.appendChild(o);
+}
+
+/* Default to January + DEFAULT_YEAR */
+monthSel.value = 0;
+yearSel.value  = DEFAULT_YEAR;
+
+let currentMonth = 0, currentYear = DEFAULT_YEAR, daysInMonth = 31;
+let grid = [];
+let movedCells = new Set();
+let dragSrc = null;
+let todayFlags = [];
+
+/* ------------------------- build grid ------------------------- */
+function buildGridFor(year, month){
+  const days = new Date(year, month + 1, 0).getDate();
+  const g = [];
+
+  OPS.forEach(op => {
+    const row = [];
+    for (let d = 1; d <= days; d++){
+      const cd = continuousDay(year, month, d);
+      row.push(shiftOf(op, cd));
+    }
+    g.push(row);
+  });
+
+  ASSISTANTS.forEach((name, idx) => {
+    const row = [];
+    for (let d = 1; d <= days; d++){
+      const cd = continuousDay(year, month, d);
+      const onDuty = (cd % 2 === 1) ? (idx === 0) : (idx === 1);
+      row.push(onDuty ? 'D' : 'OFF');
+    }
+    g.push(row);
+  });
+
+  return g;
+}
+
+function initSchedule(){
+  currentMonth = parseInt(monthSel.value, 10);
+  currentYear  = parseInt(yearSel.value, 10);
+  daysInMonth  = new Date(currentYear, currentMonth + 1, 0).getDate();
+  grid = buildGridFor(currentYear, currentMonth);
+  movedCells.clear();
+  dragSrc = null;
+
+  todayFlags = [];
+  for (let d = 1; d <= daysInMonth; d++){
+    const date = new Date(currentYear, currentMonth, d);
+    todayFlags[d] = date.toDateString() === today.toDateString();
+  }
+
+  document.getElementById('title').textContent =
+    `KSEB Substation — ${MONTHS[currentMonth]} ${currentYear}`;
+
+  renderHeader();
+  renderBody();
+  renderSummary();
+}
+
+/* ------------------------- helpers ------------------------- */
+function countRow(row){
+  const c = {A:0, B:0, C:0, D:0, OFF:0};
+  row.forEach(v => c[v]++);
+  return c;
+}
+function totalOf(c){ return c.A + c.B + c.C + c.D; }
+
+/* ------------------------- render header ------------------------- */
+function renderHeader(){
+  let row1 = `<tr><th class="name-col" rowspan="2">Operator</th>`;
+  let row2 = `<tr>`;
+  for (let d = 1; d <= daysInMonth; d++){
+    const date   = new Date(currentYear, currentMonth, d);
+    const isWknd = date.getDay() === 0 || date.getDay() === 6;
+    const cls = [
+      isWknd ? 'wknd' : '',
+      todayFlags[d] ? 'today-col' : ''
+    ].filter(Boolean).join(' ');
+
+    row1 += `<th class="${cls}">${d}</th>`;
+    row2 += `<th class="${cls}">${date.toLocaleDateString('en-US',{weekday:'short'})}</th>`;
+  }
+  row1 += `<th class="total-col" rowspan="2">Total<br>Duties</th></tr>`;
+  row2 += `</tr>`;
+  thead.innerHTML = row1 + row2;
+}
+
+/* ------------------------- render body ------------------------- */
+function renderBody(){
+  let html = '';
+
+  grid.forEach((row, r) => {
+    const isAssistant = r >= OPS.length;
+    const name = isAssistant ? ASSISTANTS[r - OPS.length] : OPS[r].name;
+    const tag  = isAssistant ? '<span class="tag">Assistant · D</span>' : '';
+    const sep  = (r === OPS.length) ? 'sep' : '';
+
+    const c     = countRow(row);
+    const total = totalOf(c);
+
+    html += `<tr class="${sep}"><th class="name-col">${name}${tag}</th>`;
+
+    row.forEach((val, idx) => {
+      const day   = idx + 1;
+      const key   = `${r}-${day}`;
+      const moved = movedCells.has(key) ? ' moved' : '';
+      const dutyCls = val === 'OFF' ? 'off' : val.toLowerCase();
+      const cls = `cell ${dutyCls}${moved}${todayFlags[day] ? ' today-col' : ''}`;
+      const draggable = val === 'OFF' ? 'false' : 'true';
+
+      html += `<td class="${cls}" data-row="${r}" data-day="${day}" draggable="${draggable}">${val === 'OFF' ? '·' : val}</td>`;
+    });
+
+    html += `
+      <td class="total-cell${total === 0 ? ' zero' : ''}">
+        <span class="tot-num">${total}</span>
+      </td>`;
+
+    html += '</tr>';
+  });
+
+  tbody.innerHTML = html;
+}
+
+/* ------------------------- render summary ------------------------- */
+function renderSummary(){
+  const counts = {A:0, B:0, C:0, D:0, OFF:0};
+  let grand = 0;
+
+  grid.forEach(row => {
+    const c = countRow(row);
+    counts.A += c.A; counts.B += c.B; counts.C += c.C; counts.D += c.D;
+    counts.OFF += c.OFF;
+    grand += totalOf(c);
+  });
+
+  tfoot.innerHTML = `
+    <tr>
+      <th class="name-col">Grand Totals</th>
+      <td class="summary-cell" colspan="${daysInMonth}">
+        <span class="chip a">A: ${counts.A}</span>
+        <span class="chip b">B: ${counts.B}</span>
+        <span class="chip c">C: ${counts.C}</span>
+        <span class="chip d">D: ${counts.D}</span>
+        <span class="chip off">Off: ${counts.OFF}</span>
+      </td>
+      <td class="total-cell">
+        <span class="tot-num">${grand}</span>
+      </td>
+    </tr>`;
+}
+
+/* ------------------------- same-day drag & drop ------------------------- */
+function isValidTarget(srcRow, srcDay, tgtRow, tgtDay){
+  if (tgtDay !== srcDay) return false;
+  if (tgtRow === srcRow) return false;
+  return true;
+}
+
+tbody.addEventListener('dragstart', e => {
+  const td = e.target.closest('td.cell');
+  if (!td) return;
+  const row = +td.dataset.row;
+  const day = +td.dataset.day;
+  const val = grid[row][day - 1];
+  if (val === 'OFF'){ e.preventDefault(); return; }
+
+  dragSrc = {row, day, val};
+  e.dataTransfer.setData('text/plain', JSON.stringify(dragSrc));
+  e.dataTransfer.effectAllowed = 'move';
+  td.classList.add('dragging');
+
+  tbody.querySelectorAll(`td.cell[data-day="${day}"]`).forEach(c => c.classList.add('drop-col'));
+});
+
+tbody.addEventListener('dragend', e => {
+  const td = e.target.closest('td.cell');
+  if (td) td.classList.remove('dragging');
+  document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  tbody.querySelectorAll('.drop-col').forEach(el => el.classList.remove('drop-col'));
+  dragSrc = null;
+});
+
+tbody.addEventListener('dragover', e => {
+  if (!dragSrc) return;
+  const td = e.target.closest('td.cell');
+  if (!td) return;
+
+  const tgtRow = +td.dataset.row;
+  const tgtDay = +td.dataset.day;
+  if (!isValidTarget(dragSrc.row, dragSrc.day, tgtRow, tgtDay)) return;
+
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  td.classList.add('drag-over');
+});
+
+tbody.addEventListener('dragleave', e => {
+  const td = e.target.closest('td.cell');
+  if (td) td.classList.remove('drag-over');
+});
+
+tbody.addEventListener('drop', e => {
+  if (!dragSrc) return;
+  const td = e.target.closest('td.cell');
+  if (!td) return;
+
+  const tgtRow = +td.dataset.row;
+  const tgtDay = +td.dataset.day;
+  if (!isValidTarget(dragSrc.row, dragSrc.day, tgtRow, tgtDay)) return;
+
+  e.preventDefault();
+  td.classList.remove('drag-over');
+
+  const srcRow = dragSrc.row;
+  const srcDay = dragSrc.day;
+  const srcVal = grid[srcRow][srcDay - 1];
+  const tgtVal = grid[tgtRow][tgtDay - 1];
+
+  grid[srcRow][srcDay - 1] = tgtVal;
+  grid[tgtRow][tgtDay - 1] = srcVal;
+
+  movedCells.add(`${srcRow}-${srcDay}`);
+  movedCells.add(`${tgtRow}-${tgtDay}`);
+
+  dragSrc = null;
+
+  renderBody();
+  renderSummary();
+});
+
+/* ------------------------- dropdown events ------------------------- */
+monthSel.addEventListener('change', initSchedule);
+yearSel.addEventListener('change', initSchedule);
+
+/* --------------------------- start --------------------------- */
+initSchedule();
+
+/* ==================================================================
+   LIGHT-THEME ELECTRICITY ANIMATION CANVAS
+================================================================== */
+const canvas = document.getElementById('powerCanvas');
+const ctx = canvas.getContext('2d');
+let W, H;
+let particles = [];
+let arcs = [];
+
+function resizeCanvas(){
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function createParticles(){
+  particles = [];
+  const count = Math.min(55, Math.floor((W * H) / 32000));
+  for (let i = 0; i < count; i++){
+    particles.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 0.45,
+      vy: (Math.random() - 0.5) * 0.45,
+      r: Math.random() * 1.5 + 0.5,
+      hue: Math.random() > 0.55 ? 200 : 38
+    });
+  }
+}
+createParticles();
+
+function spawnArc(){
+  if (Math.random() > 0.06) return;
+  const startX = Math.random() * W;
+  const startY = Math.random() * H * 0.55;
+  const segments = [];
+  let x = startX, y = startY;
+  const steps = 5 + Math.floor(Math.random() * 4);
+  for (let i = 0; i < steps; i++){
+    x += (Math.random() - 0.5) * 65;
+    y += Math.random() * 30 + 8;
+    segments.push({x, y});
+  }
+  arcs.push({
+    pts: [{x: startX, y: startY}, ...segments],
+    life: 1,
+    decay: 0.07 + Math.random() * 0.04,
+    color: Math.random() > 0.5 ? '#0284c7' : '#d97706'
+  });
+}
+
+function drawBackground(){
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(2,132,199,0.055)';
+  ctx.lineWidth = 1;
+  const gridSize = 52;
+  for (let x = 0; x < W; x += gridSize){
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+  }
+  for (let y = 0; y < H; y += gridSize){
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+
+  for (let p of particles){
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0) p.x = W;
+    if (p.x > W) p.x = 0;
+    if (p.y < 0) p.y = H;
+    if (p.y > H) p.y = 0;
+
+    ctx.beginPath();
+    ctx.fillStyle = `hsla(${p.hue}, 85%, 55%, 0.38)`;
+    ctx.shadowColor = `hsla(${p.hue}, 90%, 50%, 0.55)`;
+    ctx.shadowBlur = 5;
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+
+  spawnArc();
+  for (let i = arcs.length - 1; i >= 0; i--){
+    const a = arcs[i];
+    a.life -= a.decay;
+    if (a.life <= 0){ arcs.splice(i, 1); continue; }
+
+    ctx.save();
+    ctx.globalAlpha = a.life * 0.38;
+    ctx.strokeStyle = a.color;
+    ctx.lineWidth = 1.3;
+    ctx.shadowColor = a.color;
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(a.pts[0].x, a.pts[0].y);
+    for (let j = 1; j < a.pts.length; j++) ctx.lineTo(a.pts[j].x, a.pts[j].y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(drawBackground);
+}
+
+drawBackground();
+</script>
+</body>
+</html>
