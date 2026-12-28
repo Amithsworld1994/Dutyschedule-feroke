@@ -6,46 +6,27 @@
 <title>KSEB Substation Duty Schedule</title>
 <style>
   :root{
-    --bg-top:#eef6ff;
-    --bg-bottom:#ffffff;
-    --card:#ffffff;
-    --border:#dbe7f5;
-    --border-strong:#bfd7ee;
-    --text:#0f172a;
-    --muted:#64748b;
-    --cyan:#0284c7;
-    --blue:#2563eb;
-    --amber:#d97706;
+    --bg-top:#eef6ff; --bg-bottom:#ffffff; --card:#ffffff;
+    --border:#dbe7f5; --border-strong:#bfd7ee; --text:#0f172a; --muted:#64748b;
+    --cyan:#0284c7; --blue:#2563eb; --amber:#d97706;
   }
-  *{
-    box-sizing:border-box;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
+  *{box-sizing:border-box; -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important;}
   html,body{min-height:100%}
   body{
     margin:0; padding:24px;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     background: radial-gradient(circle at 15% 0%, #dbeafe 0%, var(--bg-top) 45%, var(--bg-bottom) 100%);
-    color: var(--text);
-    overflow-x:hidden;
+    color: var(--text); overflow-x:hidden;
   }
-  #powerCanvas{
-    position:fixed; inset:0; width:100%; height:100%;
-    z-index:0; pointer-events:none; opacity:.85;
-  }
+  #powerCanvas{position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; opacity:.85}
   .wrap{position:relative; z-index:1; max-width:1450px; margin:0 auto}
 
-  /* Header */
   .header{
     display:flex; align-items:center; gap:14px; flex-wrap:wrap;
     margin-bottom:16px; padding:14px 18px;
-    background:rgba(255,255,255,.92);
-    border:1px solid var(--border-strong);
-    border-radius:14px;
-    box-shadow:0 6px 20px rgba(2,132,199,.08);
-    position:relative; overflow:hidden;
-    backdrop-filter:blur(6px);
+    background:rgba(255,255,255,.92); border:1px solid var(--border-strong);
+    border-radius:14px; box-shadow:0 6px 20px rgba(2,132,199,.08);
+    position:relative; overflow:hidden; backdrop-filter:blur(6px);
   }
   .header::after{
     content:''; position:absolute; bottom:0; left:0; right:0; height:3px;
@@ -53,17 +34,8 @@
     background-size:200% 100%; animation:currentFlow 3.2s linear infinite;
   }
   @keyframes currentFlow{0%{background-position:200% 0}100%{background-position:-200% 0}}
-  .bolt{
-    width:38px; height:38px; flex:0 0 auto;
-    filter:drop-shadow(0 2px 6px rgba(245,158,11,.45));
-    animation:boltPulse 2.4s ease-in-out infinite;
-  }
-  @keyframes boltPulse{
-    0%,100%{transform:scale(1) rotate(0deg)}
-    15%{transform:scale(1.1) rotate(-4deg)}
-    30%{transform:scale(1) rotate(2deg)}
-    50%{transform:scale(1.05) rotate(0deg)}
-  }
+  .bolt{width:38px; height:38px; flex:0 0 auto; filter:drop-shadow(0 2px 6px rgba(245,158,11,.45)); animation:boltPulse 2.4s ease-in-out infinite}
+  @keyframes boltPulse{0%,100%{transform:scale(1)}15%{transform:scale(1.1) rotate(-4deg)}30%{transform:scale(1) rotate(2deg)}50%{transform:scale(1.05)}}
   .title-block{flex:1 1 220px; min-width:200px}
   .title-block h1{
     margin:0; font-size:1.35rem;
@@ -71,90 +43,54 @@
     -webkit-background-clip:text; background-clip:text; color:transparent;
   }
   .kseb-badge{
-    font-size:.7rem; font-weight:800; letter-spacing:.07em;
-    text-transform:uppercase; padding:6px 11px; border-radius:999px;
+    font-size:.7rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase;
+    padding:6px 11px; border-radius:999px;
     background:#e0f2fe; border:1px solid #7dd3fc; color:#0369a1;
     box-shadow:0 2px 8px rgba(2,132,199,.12); white-space:nowrap;
   }
 
-  /* Controls */
   .controls{
-    display:flex; gap:14px; flex-wrap:wrap; align-items:center;
+    display:flex; gap:12px; flex-wrap:wrap; align-items:center;
     margin-bottom:16px; padding:12px 16px;
     background:var(--card); border:1px solid var(--border);
     border-radius:12px; box-shadow:0 4px 16px rgba(15,23,42,.05);
   }
   .ctrl-group{display:flex; align-items:center; gap:8px}
-  .ctrl-group label{
-    font-size:.74rem; text-transform:uppercase; letter-spacing:.07em;
-    color:#0369a1; font-weight:800;
-  }
+  .ctrl-group label{font-size:.74rem; text-transform:uppercase; letter-spacing:.07em; color:#0369a1; font-weight:800}
   select{
-    appearance:none; -webkit-appearance:none;
-    padding:8px 34px 8px 12px; border-radius:9px;
-    border:1px solid #bfdbfe;
+    appearance:none; padding:8px 34px 8px 12px; border-radius:9px; border:1px solid #bfdbfe;
     background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%232563eb' stroke-width='3'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 10px center;
     color:#0f172a; font:inherit; font-size:.9rem; font-weight:600; cursor:pointer; min-width:110px;
   }
-  select:hover, select:focus{outline:none; border-color:var(--cyan); box-shadow:0 0 0 3px rgba(56,189,248,.25)}
-  .print-btn{
-    margin-left:auto; display:inline-flex; align-items:center; gap:7px;
-    padding:8px 16px; border-radius:9px; border:1px solid #0284c7;
-    background:linear-gradient(180deg,#0ea5e9,#0284c7); color:#fff;
-    font:inherit; font-size:.86rem; font-weight:700; cursor:pointer;
-    box-shadow:0 3px 10px rgba(2,132,199,.25);
-  }
-  .print-btn:hover{filter:brightness(1.06)}
+  select:focus{outline:none; border-color:var(--cyan); box-shadow:0 0 0 3px rgba(56,189,248,.25)}
 
-  /* Grid */
-  .grid-scroll{
-    overflow-x:auto; background:var(--card);
-    border-radius:14px; border:1px solid var(--border-strong);
-    box-shadow:0 8px 28px rgba(15,23,42,.07);
+  .btn{
+    display:inline-flex; align-items:center; gap:7px;
+    padding:8px 14px; border-radius:9px; font:inherit; font-size:.84rem; font-weight:700; cursor:pointer;
   }
-  table.sched{
-    border-collapse:separate; border-spacing:0;
-    width:max-content; min-width:100%; font-size:.8rem;
+  .print-btn{margin-left:auto; border:1px solid #0284c7; background:linear-gradient(180deg,#0ea5e9,#0284c7); color:#fff}
+  .reset-btn{border:1px solid #fca5a5; background:#fef2f2; color:#b91c1c}
+  .reset-btn:hover{background:#fee2e2}
+
+  .status-badge{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:.76rem; font-weight:700; padding:5px 11px; border-radius:999px;
+    border:1px solid #cbd5e1; background:#f8fafc; color:#64748b;
   }
-  table.sched th, table.sched td{
-    border-right:1px solid #e8f0fa; border-bottom:1px solid #e8f0fa;
-    padding:6px 4px; text-align:center; white-space:nowrap;
-  }
-  table.sched thead th{
-    background:#e8f3ff; color:#0369a1;
-    font-size:.72rem; font-weight:800; border-bottom:2px solid #bfdbfe;
-  }
+  .status-badge.saved{background:#dcfce7; border-color:#86efac; color:#166534}
+
+  .grid-scroll{overflow-x:auto; background:var(--card); border-radius:14px; border:1px solid var(--border-strong); box-shadow:0 8px 28px rgba(15,23,42,.07)}
+  table.sched{border-collapse:separate; border-spacing:0; width:max-content; min-width:100%; font-size:.8rem}
+  table.sched th, table.sched td{border-right:1px solid #e8f0fa; border-bottom:1px solid #e8f0fa; padding:6px 4px; text-align:center; white-space:nowrap}
+  table.sched thead th{background:#e8f3ff; color:#0369a1; font-size:.72rem; font-weight:800; border-bottom:2px solid #bfdbfe}
   table.sched thead th.wknd{color:#dc2626}
-  table.sched thead th.name-col{
-    position:sticky; left:0; z-index:4;
-    background:#dbeafe; color:#0c4a6e;
-    text-align:left; padding-left:14px;
-    min-width:140px; border-right:2px solid #93c5fd;
-  }
-  table.sched thead th.total-col{
-    position:sticky; right:0; z-index:4;
-    background:#fef3c7; color:#92400e;
-    min-width:90px; border-left:2px solid #fcd34d;
-  }
-  table.sched tbody th.name-col{
-    position:sticky; left:0; z-index:2;
-    background:#f8fbff; color:#0f172a;
-    text-align:left; padding-left:14px;
-    font-weight:700; min-width:140px;
-    border-right:2px solid #cbd5e1;
-  }
-  table.sched tbody th.name-col .tag{
-    display:block; font-size:.6rem; font-weight:700;
-    color:#0284c7; letter-spacing:.06em; text-transform:uppercase;
-  }
-  table.sched tbody tr.sep th,
-  table.sched tbody tr.sep td{border-top:2px solid #93c5fd}
+  table.sched thead th.name-col{position:sticky; left:0; z-index:4; background:#dbeafe; color:#0c4a6e; text-align:left; padding-left:14px; min-width:140px; border-right:2px solid #93c5fd}
+  table.sched thead th.total-col{position:sticky; right:0; z-index:4; background:#fef3c7; color:#92400e; min-width:90px; border-left:2px solid #fcd34d}
+  table.sched tbody th.name-col{position:sticky; left:0; z-index:2; background:#f8fbff; color:#0f172a; text-align:left; padding-left:14px; font-weight:700; min-width:140px; border-right:2px solid #cbd5e1}
+  table.sched tbody th.name-col .tag{display:block; font-size:.6rem; font-weight:700; color:#0284c7; letter-spacing:.06em; text-transform:uppercase}
+  table.sched tbody tr.sep th, table.sched tbody tr.sep td{border-top:2px solid #93c5fd}
 
-  /* Duty cells */
-  td.cell{
-    font-weight:800; font-size:.82rem;
-    min-width:38px; position:relative;
-  }
+  td.cell{font-weight:800; font-size:.82rem; min-width:38px; position:relative}
   td.cell.a{background:#d1fae5; color:#065f46; box-shadow:inset 0 0 0 1px rgba(16,185,129,.15)}
   td.cell.b{background:#dbeafe; color:#1e40af; box-shadow:inset 0 0 0 1px rgba(59,130,246,.15)}
   td.cell.c{background:#ede9fe; color:#5b21b6; box-shadow:inset 0 0 0 1px rgba(139,92,246,.18)}
@@ -168,72 +104,47 @@
   td.cell.drag-over{box-shadow:inset 0 0 0 3px #0284c7, 0 0 12px rgba(2,132,199,.35)}
   .today-col{box-shadow:inset 0 0 0 2px #f59e0b}
 
-  /* Totals */
-  table.sched tbody td.total-cell{
-    position:sticky; right:0; z-index:2;
-    background:#fffbeb; border-left:2px solid #fcd34d;
-    min-width:90px; padding:6px 8px; text-align:center;
-  }
+  table.sched tbody td.total-cell{position:sticky; right:0; z-index:2; background:#fffbeb; border-left:2px solid #fcd34d; min-width:90px; padding:6px 8px}
   td.total-cell .tot-num{font-size:1.06rem; font-weight:800; color:#b45309; display:block}
-  td.total-cell.zero .tot-num{color:#cbd5e1}
 
-  /* Footer */
-  table.sched tfoot th.name-col{
-    position:sticky; left:0; z-index:2;
-    background:#f1f5f9; text-align:left; padding-left:14px;
-    font-weight:800; min-width:140px;
-    border-right:2px solid #cbd5e1; border-top:2px solid #93c5fd;
-  }
-  table.sched tfoot td.summary-cell{
-    background:#f1f5f9; text-align:left; padding:10px 14px;
-    border-top:2px solid #93c5fd;
-  }
-  table.sched tfoot td.total-cell{
-    position:sticky; right:0; z-index:2;
-    background:#fef3c7; border-left:2px solid #fcd34d;
-    border-top:2px solid #93c5fd; min-width:90px; padding:6px 8px; text-align:center;
-  }
-  .chip{
-    display:inline-flex; align-items:center; gap:6px;
-    padding:3px 10px; border-radius:999px;
-    font-size:.76rem; font-weight:700; margin-right:8px; border:1px solid transparent;
-  }
+  table.sched tfoot th.name-col{position:sticky; left:0; z-index:2; background:#f1f5f9; text-align:left; padding-left:14px; font-weight:800; min-width:140px; border-right:2px solid #cbd5e1; border-top:2px solid #93c5fd}
+  table.sched tfoot td.summary-cell{background:#f1f5f9; text-align:left; padding:10px 14px; border-top:2px solid #93c5fd}
+  table.sched tfoot td.total-cell{position:sticky; right:0; z-index:2; background:#fef3c7; border-left:2px solid #fcd34d; border-top:2px solid #93c5fd; min-width:90px; padding:6px 8px; text-align:center}
+
+  .chip{display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:.76rem; font-weight:700; margin-right:8px; border:1px solid transparent}
   .chip.a{background:#d1fae5; color:#065f46; border-color:#6ee7b7}
   .chip.b{background:#dbeafe; color:#1e40af; border-color:#93c5fd}
   .chip.c{background:#ede9fe; color:#5b21b6; border-color:#c4b5fd}
   .chip.d{background:#ffedd5; color:#9a3412; border-color:#fdba74}
   .chip.off{background:#f1f5f9; color:#64748b; border-color:#cbd5e1}
 
-  /* Colour-preserving Print */
   @page{size:landscape; margin:8mm}
   @media print{
-    html,body{background:#fff !important; color:#0f172a !important; padding:0 !important; margin:0 !important}
+    html,body{background:#fff !important; padding:0 !important}
     #powerCanvas,.controls{display:none !important}
     .header{background:#fff !important; border:1px solid #bfd7ee !important; box-shadow:none !important; padding:10px 14px !important}
     .header::after{display:none !important}
     .bolt{animation:none !important; width:28px !important; height:28px !important}
     .title-block h1{-webkit-text-fill-color:initial !important; background:none !important; color:#0369a1 !important; font-size:1.15rem !important}
     .kseb-badge{background:#e0f2fe !important; border:1px solid #7dd3fc !important; color:#0369a1 !important; box-shadow:none !important}
-    .grid-scroll{overflow:visible !important; box-shadow:none !important; border:1px solid #bfd7ee !important; border-radius:6px !important}
+    .grid-scroll{overflow:visible !important; box-shadow:none !important; border:1px solid #bfd7ee !important}
     table.sched{font-size:7.8px !important; width:100% !important; min-width:0 !important}
-    table.sched th, table.sched td{padding:2.5px 1px !important; border-right:1px solid #dbe7f5 !important; border-bottom:1px solid #dbe7f5 !important}
+    table.sched th, table.sched td{padding:2.5px 1px !important}
     table.sched thead th{background:#e8f3ff !important; color:#0369a1 !important; font-size:7px !important}
     table.sched thead th.wknd{color:#dc2626 !important}
-    table.sched thead th.name-col{position:static !important; background:#dbeafe !important; color:#0c4a6e !important; min-width:86px !important; padding-left:8px !important}
-    table.sched thead th.total-col{position:static !important; background:#fef3c7 !important; color:#92400e !important; min-width:58px !important}
-    table.sched tbody th.name-col{position:static !important; background:#f8fbff !important; min-width:86px !important; padding-left:8px !important}
+    table.sched thead th.name-col{position:static !important; background:#dbeafe !important; color:#0c4a6e !important}
+    table.sched thead th.total-col{position:static !important; background:#fef3c7 !important; color:#92400e !important}
+    table.sched tbody th.name-col{position:static !important; background:#f8fbff !important}
     td.cell{font-size:7.6px !important; min-width:22px !important}
     td.cell.a{background:#d1fae5 !important; color:#065f46 !important}
     td.cell.b{background:#dbeafe !important; color:#1e40af !important}
     td.cell.c{background:#ede9fe !important; color:#5b21b6 !important}
     td.cell.d{background:#ffedd5 !important; color:#9a3412 !important}
     td.cell.off{background:#f8fafc !important; color:#94a3b8 !important}
-    table.sched tbody td.total-cell{position:static !important; background:#fffbeb !important; min-width:58px !important}
+    table.sched tbody td.total-cell{position:static !important; background:#fffbeb !important}
     td.total-cell .tot-num{color:#b45309 !important; font-size:8.5px !important}
-    table.sched tfoot th.name-col{position:static !important; background:#f1f5f9 !important; min-width:86px !important}
-    table.sched tfoot td.summary-cell{background:#f1f5f9 !important; padding:5px 8px !important}
-    table.sched tfoot td.total-cell{position:static !important; background:#fef3c7 !important; min-width:58px !important}
-    .chip{font-size:6.5px !important; padding:1.5px 6px !important}
+    table.sched tfoot th.name-col{position:static !important}
+    table.sched tfoot td.total-cell{position:static !important; background:#fef3c7 !important}
     .chip.a{background:#d1fae5 !important; color:#065f46 !important}
     .chip.b{background:#dbeafe !important; color:#1e40af !important}
     .chip.c{background:#ede9fe !important; color:#5b21b6 !important}
@@ -247,7 +158,6 @@
 <canvas id="powerCanvas"></canvas>
 
 <div class="wrap">
-
   <div class="header">
     <svg class="bolt" viewBox="0 0 24 24" fill="none">
       <path d="M13 2L4 14H11L10 22L20 9H13L13 2Z" fill="url(#boltGrad)" stroke="#d97706" stroke-width="1.2" stroke-linejoin="round"/>
@@ -258,7 +168,7 @@
       </defs>
     </svg>
     <div class="title-block">
-      <h1 id="title">KSEB Substation — January</h1>
+      <h1 id="title">KSEB Substation Duty Schedule</h1>
     </div>
     <div class="kseb-badge">⚡ 33/11kV Substation</div>
   </div>
@@ -293,192 +203,76 @@
         <option value="2030">2030</option>
       </select>
     </div>
-    <button class="print-btn" onclick="window.print()">🖨️ Print Schedule</button>
+    <button class="btn reset-btn" id="resetBtn" title="Restore default pattern for this month">↺ Reset Month</button>
+    <button class="btn print-btn" onclick="window.print()">🖨️ Print Schedule</button>
+    <span class="status-badge" id="statusBadge">● Default pattern</span>
   </div>
 
   <div class="grid-scroll">
     <table class="sched">
-      <!-- STATIC JANUARY TABLE FALLBACK (always visible even if JS is blocked) -->
-      <thead id="thead">
-        <tr>
-          <th class="name-col" rowspan="2">Operator</th>
-          <th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th>
-          <th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th><th>14</th>
-          <th>15</th><th>16</th><th>17</th><th>18</th><th>19</th><th>20</th><th>21</th>
-          <th>22</th><th>23</th><th>24</th><th>25</th><th>26</th><th>27</th><th>28</th>
-          <th>29</th><th>30</th><th>31</th>
-          <th class="total-col" rowspan="2">Total<br>Duties</th>
-        </tr>
-        <tr>
-          <th>Wed</th><th>Thu</th><th>Fri</th><th class="wknd">Sat</th><th class="wknd">Sun</th>
-          <th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th class="wknd">Sat</th>
-          <th class="wknd">Sun</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th>
-          <th class="wknd">Sat</th><th class="wknd">Sun</th><th>Mon</th><th>Tue</th><th>Wed</th>
-          <th>Thu</th><th>Fri</th><th class="wknd">Sat</th><th class="wknd">Sun</th><th>Mon</th>
-          <th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th>
-        </tr>
-      </thead>
-      <tbody id="tbody">
-        <tr>
-          <th class="name-col">Jinesh</th>
-          <td class="cell a">A</td><td class="cell b">B</td><td class="cell c">C</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell a">A</td><td class="cell b">B</td><td class="cell c">C</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell a">A</td><td class="cell b">B</td><td class="cell c">C</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell a">A</td><td class="cell b">B</td><td class="cell c">C</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell a">A</td><td class="cell b">B</td><td class="cell c">C</td>
-          <td class="total-cell"><span class="tot-num">15</span></td>
-        </tr>
-        <tr>
-          <th class="name-col">Anul</th>
-          <td class="cell b">B</td><td class="cell c">C</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td><td class="cell a">A</td>
-          <td class="cell b">B</td><td class="cell c">C</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td><td class="cell a">A</td>
-          <td class="cell b">B</td><td class="cell c">C</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td><td class="cell a">A</td>
-          <td class="cell b">B</td><td class="cell c">C</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td><td class="cell a">A</td>
-          <td class="cell b">B</td><td class="cell c">C</td><td class="cell off">·</td>
-          <td class="total-cell"><span class="tot-num">13</span></td>
-        </tr>
-        <tr>
-          <th class="name-col">Liju</th>
-          <td class="cell c">C</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell a">A</td><td class="cell b">B</td>
-          <td class="cell c">C</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell a">A</td><td class="cell b">B</td>
-          <td class="cell c">C</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell a">A</td><td class="cell b">B</td>
-          <td class="cell c">C</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell a">A</td><td class="cell b">B</td>
-          <td class="cell c">C</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="total-cell"><span class="tot-num">13</span></td>
-        </tr>
-        <tr>
-          <th class="name-col">Shibu</th>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell a">A</td><td class="cell b">B</td><td class="cell c">C</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell a">A</td><td class="cell b">B</td><td class="cell c">C</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell a">A</td><td class="cell b">B</td><td class="cell c">C</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell a">A</td><td class="cell b">B</td><td class="cell c">C</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="total-cell"><span class="tot-num">12</span></td>
-        </tr>
-        <tr>
-          <th class="name-col">Vishnu</th>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell a">A</td><td class="cell b">B</td><td class="cell c">C</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell a">A</td><td class="cell b">B</td><td class="cell c">C</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell a">A</td><td class="cell b">B</td><td class="cell c">C</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell a">A</td><td class="cell b">B</td><td class="cell c">C</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="total-cell"><span class="tot-num">12</span></td>
-        </tr>
-        <tr>
-          <th class="name-col">Shibeesh</th>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell a">A</td>
-          <td class="cell b">B</td><td class="cell c">C</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell a">A</td>
-          <td class="cell b">B</td><td class="cell c">C</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell a">A</td>
-          <td class="cell b">B</td><td class="cell c">C</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell a">A</td>
-          <td class="cell b">B</td><td class="cell c">C</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell off">·</td><td class="cell a">A</td>
-          <td class="total-cell"><span class="tot-num">13</span></td>
-        </tr>
-        <tr>
-          <th class="name-col">X</th>
-          <td class="cell off">·</td><td class="cell a">A</td><td class="cell b">B</td>
-          <td class="cell c">C</td><td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell a">A</td><td class="cell b">B</td>
-          <td class="cell c">C</td><td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell a">A</td><td class="cell b">B</td>
-          <td class="cell c">C</td><td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell a">A</td><td class="cell b">B</td>
-          <td class="cell c">C</td><td class="cell off">·</td><td class="cell off">·</td><td class="cell off">·</td>
-          <td class="cell off">·</td><td class="cell a">A</td><td class="cell b">B</td>
-          <td class="total-cell"><span class="tot-num">14</span></td>
-        </tr>
-        <tr class="sep">
-          <th class="name-col">Reneesh<span class="tag">Assistant · D</span></th>
-          <td class="cell d">D</td><td class="cell off">·</td><td class="cell d">D</td>
-          <td class="cell off">·</td><td class="cell d">D</td><td class="cell off">·</td><td class="cell d">D</td>
-          <td class="cell off">·</td><td class="cell d">D</td><td class="cell off">·</td>
-          <td class="cell d">D</td><td class="cell off">·</td><td class="cell d">D</td><td class="cell off">·</td>
-          <td class="cell d">D</td><td class="cell off">·</td><td class="cell d">D</td>
-          <td class="cell off">·</td><td class="cell d">D</td><td class="cell off">·</td>
-          <td class="cell d">D</td><td class="cell off">·</td><td class="cell d">D</td>
-          <td class="cell off">·</td><td class="cell d">D</td><td class="cell off">·</td>
-          <td class="cell d">D</td><td class="cell off">·</td><td class="cell d">D</td>
-          <td class="cell off">·</td><td class="cell d">D</td>
-          <td class="total-cell"><span class="tot-num">16</span></td>
-        </tr>
-        <tr>
-          <th class="name-col">Amith<span class="tag">Assistant · D</span></th>
-          <td class="cell off">·</td><td class="cell d">D</td><td class="cell off">·</td>
-          <td class="cell d">D</td><td class="cell off">·</td><td class="cell d">D</td><td class="cell off">·</td>
-          <td class="cell d">D</td><td class="cell off">·</td><td class="cell d">D</td>
-          <td class="cell off">·</td><td class="cell d">D</td><td class="cell off">·</td><td class="cell d">D</td>
-          <td class="cell off">·</td><td class="cell d">D</td><td class="cell off">·</td>
-          <td class="cell d">D</td><td class="cell off">·</td><td class="cell d">D</td>
-          <td class="cell off">·</td><td class="cell d">D</td><td class="cell off">·</td>
-          <td class="cell d">D</td><td class="cell off">·</td><td class="cell d">D</td>
-          <td class="cell off">·</td><td class="cell d">D</td><td class="cell off">·</td>
-          <td class="cell d">D</td><td class="cell off">·</td>
-          <td class="total-cell"><span class="tot-num">15</span></td>
-        </tr>
-      </tbody>
-      <tfoot id="tfoot">
-        <tr>
-          <th class="name-col">Grand Totals</th>
-          <td class="summary-cell" colspan="31">
-            <span class="chip a">A: 31</span>
-            <span class="chip b">B: 31</span>
-            <span class="chip c">C: 30</span>
-            <span class="chip d">D: 31</span>
-            <span class="chip off">Off: 156</span>
-          </td>
-          <td class="total-cell"><span class="tot-num">123</span></td>
-        </tr>
-      </tfoot>
+      <thead id="thead"></thead>
+      <tbody id="tbody"></tbody>
+      <tfoot id="tfoot"></tfoot>
     </table>
   </div>
-
 </div>
 
 <script>
-const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+/* ------------------------------------------------------------------
+   ROTATION MODEL
+   5 Operators: 5-day continuous cycle
+     A -> B -> C -> Off -> Off
+   Anchors (day of first A relative to EPOCH day 1):
+     Jinesh = 1  (Day 1: A)
+     Vishnu = 2  (Day 2: A)
+     Shibu  = 3  (Day 3: A)
+     Liju   = 4  (Day 1: C)
+     Anul   = 5  (Day 1: B)
+   Assistants: D duty alternating daily (odd/even continuous days)
+     Reneesh on odd continuous days, Amith on even.
+------------------------------------------------------------------- */
+const MONTHS = ['January','February','March','April','May','June',
+                'July','August','September','October','November','December'];
+
 const OPS = [
   { name:'Jinesh',   aStart:1 },
-  { name:'Anul',     aStart:7 },
-  { name:'Liju',     aStart:6 },
-  { name:'Shibu',    aStart:5 },
-  { name:'Vishnu',   aStart:4 },
-  { name:'Shibeesh', aStart:3 },
-  { name:'X',        aStart:2 }
+  { name:'Anul',     aStart:5 },
+  { name:'Liju',     aStart:4 },
+  { name:'Shibu',    aStart:3 },
+  { name:'Vishnu',   aStart:2 }
 ];
+
 const ASSISTANTS = ['Reneesh', 'Amith'];
 
 const today = new Date();
 const DEFAULT_YEAR = today.getMonth() === 11 ? today.getFullYear() + 1 : today.getFullYear();
 const EPOCH = new Date(DEFAULT_YEAR, 0, 1);
 
+function continuousDay(year, month, day){
+  const d = new Date(year, month, day);
+  return Math.round((d - EPOCH) / 86400000) + 1;
+}
+
+/* Operator shift: A, B, C then 2 days OFF (5-day cycle) */
+function operatorShift(op, contDay){
+  const p = ((contDay - op.aStart) % 5 + 5) % 5;
+  if (p === 0) return 'A';
+  if (p === 1) return 'B';
+  if (p === 2) return 'C';
+  return 'OFF';
+}
+
+/* Assistant on D duty for a given continuous day */
+function assistantOnDuty(contDay){
+  return (contDay % 2 === 1) ? 'Reneesh' : 'Amith';
+}
+
 const monthSel = document.getElementById('month');
 const yearSel  = document.getElementById('year');
-const thead = document.getElementById('thead');
-const tbody = document.getElementById('tbody');
-const tfoot = document.getElementById('tfoot');
+const thead    = document.getElementById('thead');
+const tbody    = document.getElementById('tbody');
+const tfoot    = document.getElementById('tfoot');
+const statusBadge = document.getElementById('statusBadge');
 
 if (![...yearSel.options].some(o => +o.value === DEFAULT_YEAR)){
   const o = document.createElement('option');
@@ -492,102 +286,180 @@ yearSel.value  = DEFAULT_YEAR;
 let currentMonth = 0, currentYear = DEFAULT_YEAR, daysInMonth = 31;
 let grid = [], dragSrc = null, todayFlags = [];
 
-function continuousDay(y, m, d){
-  return Math.round((new Date(y, m, d) - EPOCH) / 86400000) + 1;
+/* ---------------- Storage helpers ---------------- */
+function storageKey(){
+  return `kseb_schedule_v6_${currentYear}_${String(currentMonth + 1).padStart(2,'0')}`;
 }
-function shiftOf(op, cd){
-  const p = ((cd - op.aStart) % 7 + 7) % 7;
-  return p === 0 ? 'A' : p === 1 ? 'B' : p === 2 ? 'C' : 'OFF';
+function saveGrid(){
+  try {
+    localStorage.setItem(storageKey(), JSON.stringify(grid));
+    statusBadge.textContent = '✓ Saved (last edited)';
+    statusBadge.className = 'status-badge saved';
+  } catch(err){ console.warn('Could not save:', err); }
 }
-function buildGridFor(y, m){
-  const days = new Date(y, m + 1, 0).getDate();
+function loadGridIfSaved(){
+  try {
+    const raw = localStorage.getItem(storageKey());
+    if (raw){
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length === OPS.length + ASSISTANTS.length){
+        grid = parsed;
+        statusBadge.textContent = '✓ Loaded saved edits';
+        statusBadge.className = 'status-badge saved';
+        return true;
+      }
+    }
+  } catch(err){ console.warn('Could not load:', err); }
+  return false;
+}
+
+/* ---------------- Build default grid ---------------- */
+function buildGridFor(year, month){
+  const days = new Date(year, month + 1, 0).getDate();
   const g = [];
+
   OPS.forEach(op => {
     const row = [];
-    for (let d = 1; d <= days; d++) row.push(shiftOf(op, continuousDay(y, m, d)));
-    g.push(row);
-  });
-  ASSISTANTS.forEach((_, idx) => {
-    const row = [];
     for (let d = 1; d <= days; d++){
-      const cd = continuousDay(y, m, d);
-      row.push((cd % 2 === 1) ? (idx === 0 ? 'D' : 'OFF') : (idx === 1 ? 'D' : 'OFF'));
+      const cd = continuousDay(year, month, d);
+      row.push(operatorShift(op, cd));
     }
     g.push(row);
   });
-  return g;
-}
-function countRow(row){
-  const c = {A:0,B:0,C:0,D:0,OFF:0};
-  row.forEach(v => c[v]++);
-  return c;
-}
-function totalOf(c){ return c.A + c.B + c.C + c.D; }
 
-function renderHeader(){
-  let r1 = `<tr><th class="name-col" rowspan="2">Operator</th>`, r2 = `<tr>`;
-  for (let d = 1; d <= daysInMonth; d++){
-    const dt = new Date(currentYear, currentMonth, d);
-    const wk = (dt.getDay() === 0 || dt.getDay() === 6) ? 'wknd' : '';
-    r1 += `<th class="${wk}">${d}</th>`;
-    r2 += `<th class="${wk}">${dt.toLocaleDateString('en-US',{weekday:'short'})}</th>`;
-  }
-  r1 += `<th class="total-col" rowspan="2">Total<br>Duties</th></tr>`;
-  r2 += `</tr>`;
-  thead.innerHTML = r1 + r2;
-}
-function renderBody(){
-  let html = '';
-  grid.forEach((row, r) => {
-    const isAss = r >= OPS.length;
-    const name = isAss ? ASSISTANTS[r - OPS.length] : OPS[r].name;
-    const tag = isAss ? '<span class="tag">Assistant · D</span>' : '';
-    const sep = (r === OPS.length) ? 'sep' : '';
-    const tot = totalOf(countRow(row));
-    html += `<tr class="${sep}"><th class="name-col">${name}${tag}</th>`;
-    row.forEach((val, idx) => {
-      const d = idx + 1;
-      const cls = `cell ${val === 'OFF' ? 'off' : val.toLowerCase()}`;
-      html += `<td class="${cls}" data-row="${r}" data-day="${d}" draggable="${val === 'OFF' ? 'false' : 'true'}">${val === 'OFF' ? '·' : val}</td>`;
-    });
-    html += `<td class="total-cell"><span class="tot-num">${tot}</span></td></tr>`;
+  ASSISTANTS.forEach(name => {
+    const row = [];
+    for (let d = 1; d <= days; d++){
+      const cd = continuousDay(year, month, d);
+      row.push(assistantOnDuty(cd) === name ? 'D' : 'OFF');
+    }
+    g.push(row);
   });
-  tbody.innerHTML = html;
-}
-function renderSummary(){
-  const counts = {A:0,B:0,C:0,D:0,OFF:0};
-  let grand = 0;
-  grid.forEach(row => {
-    const c = countRow(row);
-    counts.A += c.A; counts.B += c.B; counts.C += c.C; counts.D += c.D; counts.OFF += c.OFF;
-    grand += totalOf(c);
-  });
-  tfoot.innerHTML = `<tr>
-    <th class="name-col">Grand Totals</th>
-    <td class="summary-cell" colspan="${daysInMonth}">
-      <span class="chip a">A: ${counts.A}</span>
-      <span class="chip b">B: ${counts.B}</span>
-      <span class="chip c">C: ${counts.C}</span>
-      <span class="chip d">D: ${counts.D}</span>
-      <span class="chip off">Off: ${counts.OFF}</span>
-    </td>
-    <td class="total-cell"><span class="tot-num">${grand}</span></td>
-  </tr>`;
+
+  return g;
 }
 
 function initSchedule(){
   currentMonth = parseInt(monthSel.value, 10);
   currentYear  = parseInt(yearSel.value, 10);
   daysInMonth  = new Date(currentYear, currentMonth + 1, 0).getDate();
+
   grid = buildGridFor(currentYear, currentMonth);
+  statusBadge.textContent = '● Default pattern';
+  statusBadge.className = 'status-badge';
+
+  loadGridIfSaved();
+
   dragSrc = null;
-  document.getElementById('title').textContent = `KSEB Substation — ${MONTHS[currentMonth]} ${currentYear}`;
+  todayFlags = [];
+  for (let d = 1; d <= daysInMonth; d++){
+    const date = new Date(currentYear, currentMonth, d);
+    todayFlags[d] = date.toDateString() === today.toDateString();
+  }
+
+  document.getElementById('title').textContent =
+    `KSEB Substation — ${MONTHS[currentMonth]} ${currentYear}`;
+
   renderHeader();
   renderBody();
   renderSummary();
 }
 
-function isValidTarget(sr, sd, tr, td){ return td === sd && tr !== sr; }
+/* ---------------- Helpers ---------------- */
+function countRow(row){
+  const c = {A:0, B:0, C:0, D:0, OFF:0};
+  row.forEach(v => c[v]++);
+  return c;
+}
+function totalOf(c){ return c.A + c.B + c.C + c.D; }
+
+/* ---------------- Render header ---------------- */
+function renderHeader(){
+  let row1 = `<tr><th class="name-col" rowspan="2">Operator</th>`;
+  let row2 = `<tr>`;
+  for (let d = 1; d <= daysInMonth; d++){
+    const date   = new Date(currentYear, currentMonth, d);
+    const isWknd = date.getDay() === 0 || date.getDay() === 6;
+    const cls = [isWknd ? 'wknd' : '', todayFlags[d] ? 'today-col' : ''].filter(Boolean).join(' ');
+    row1 += `<th class="${cls}">${d}</th>`;
+    row2 += `<th class="${cls}">${date.toLocaleDateString('en-US',{weekday:'short'})}</th>`;
+  }
+  row1 += `<th class="total-col" rowspan="2">Total<br>Duties</th></tr>`;
+  row2 += `</tr>`;
+  thead.innerHTML = row1 + row2;
+}
+
+/* ---------------- Render body ---------------- */
+function renderBody(){
+  let html = '';
+  grid.forEach((row, r) => {
+    const isAssistant = r >= OPS.length;
+    const name = isAssistant ? ASSISTANTS[r - OPS.length] : OPS[r].name;
+    const tag  = isAssistant ? '<span class="tag">Assistant · D only</span>' : '';
+    const sep  = (r === OPS.length) ? 'sep' : '';
+    const total = totalOf(countRow(row));
+
+    html += `<tr class="${sep}"><th class="name-col">${name}${tag}</th>`;
+    row.forEach((val, idx) => {
+      const day = idx + 1;
+      const dutyCls = val === 'OFF' ? 'off' : val.toLowerCase();
+      const cls = `cell ${dutyCls}${todayFlags[day] ? ' today-col' : ''}`;
+      const draggable = val === 'OFF' ? 'false' : 'true';
+      html += `<td class="${cls}" data-row="${r}" data-day="${day}" draggable="${draggable}">${val === 'OFF' ? '·' : val}</td>`;
+    });
+    html += `<td class="total-cell${total === 0 ? ' zero' : ''}"><span class="tot-num">${total}</span></td></tr>`;
+  });
+  tbody.innerHTML = html;
+}
+
+/* ---------------- Render summary ---------------- */
+function renderSummary(){
+  const counts = {A:0, B:0, C:0, D:0, OFF:0};
+  let grand = 0;
+  grid.forEach(row => {
+    const c = countRow(row);
+    counts.A += c.A; counts.B += c.B; counts.C += c.C; counts.D += c.D;
+    counts.OFF += c.OFF;
+    grand += totalOf(c);
+  });
+  tfoot.innerHTML = `
+    <tr>
+      <th class="name-col">Grand Totals</th>
+      <td class="summary-cell" colspan="${daysInMonth}">
+        <span class="chip a">A: ${counts.A}</span>
+        <span class="chip b">B: ${counts.B}</span>
+        <span class="chip c">C: ${counts.C}</span>
+        <span class="chip d">D: ${counts.D}</span>
+        <span class="chip off">Off: ${counts.OFF}</span>
+      </td>
+      <td class="total-cell"><span class="tot-num">${grand}</span></td>
+    </tr>`;
+}
+
+/* ---------------- Same-day drag & drop (role-locked) ---------------- */
+function rowRole(r){ return r < OPS.length ? 'op' : 'assistant'; }
+function valRole(v){
+  if (v === 'A' || v === 'B' || v === 'C') return 'op';
+  if (v === 'D') return 'assistant';
+  return null;
+}
+
+function isValidTarget(srcRow, srcDay, srcVal, tgtRow, tgtDay){
+  if (tgtDay !== srcDay) return false;
+  if (tgtRow === srcRow) return false;
+
+  const srcRole = rowRole(srcRow);
+  const tgtRole = rowRole(tgtRow);
+  const vRole = valRole(srcVal);
+
+  if (vRole !== srcRole) return false;
+  if (srcRole !== tgtRole) return false;
+
+  const tgtVal = grid[tgtRow][tgtDay - 1];
+  if (tgtVal !== 'OFF' && valRole(tgtVal) !== tgtRole) return false;
+
+  return true;
+}
 
 tbody.addEventListener('dragstart', e => {
   const td = e.target.closest('td.cell');
@@ -596,90 +468,147 @@ tbody.addEventListener('dragstart', e => {
   const val = grid[row][day - 1];
   if (val === 'OFF'){ e.preventDefault(); return; }
   dragSrc = {row, day, val};
-  e.dataTransfer.setData('text/plain', 'd');
+  e.dataTransfer.setData('text/plain', JSON.stringify(dragSrc));
   e.dataTransfer.effectAllowed = 'move';
   td.classList.add('dragging');
-  tbody.querySelectorAll(`td.cell[data-day="${day}"]`).forEach(c => c.classList.add('drop-col'));
+  tbody.querySelectorAll(`td.cell[data-day="${day}"]`).forEach(c => {
+    const r = +c.dataset.row;
+    if (rowRole(r) === rowRole(row)) c.classList.add('drop-col');
+  });
 });
+
 tbody.addEventListener('dragend', () => {
-  document.querySelectorAll('.dragging,.drag-over,.drop-col').forEach(el => el.classList.remove('dragging','drag-over','drop-col'));
+  const td = document.querySelector('td.cell.dragging');
+  if (td) td.classList.remove('dragging');
+  document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+  tbody.querySelectorAll('.drop-col').forEach(el => el.classList.remove('drop-col'));
   dragSrc = null;
 });
+
 tbody.addEventListener('dragover', e => {
   if (!dragSrc) return;
   const td = e.target.closest('td.cell');
-  if (!td || !isValidTarget(dragSrc.row, dragSrc.day, +td.dataset.row, +td.dataset.day)) return;
+  if (!td) return;
+  const tgtRow = +td.dataset.row, tgtDay = +td.dataset.day;
+  if (!isValidTarget(dragSrc.row, dragSrc.day, dragSrc.val, tgtRow, tgtDay)) return;
   e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
   document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
   td.classList.add('drag-over');
 });
+
+tbody.addEventListener('dragleave', e => {
+  const td = e.target.closest('td.cell');
+  if (td) td.classList.remove('drag-over');
+});
+
 tbody.addEventListener('drop', e => {
   if (!dragSrc) return;
   const td = e.target.closest('td.cell');
-  if (!td || !isValidTarget(dragSrc.row, dragSrc.day, +td.dataset.row, +td.dataset.day)) return;
+  if (!td) return;
+  const tgtRow = +td.dataset.row, tgtDay = +td.dataset.day;
+  if (!isValidTarget(dragSrc.row, dragSrc.day, dragSrc.val, tgtRow, tgtDay)) return;
+
   e.preventDefault();
-  const tr = +td.dataset.row, tdDay = +td.dataset.day;
-  const sr = dragSrc.row, sd = dragSrc.day;
-  const sv = grid[sr][sd - 1], tv = grid[tr][tdDay - 1];
-  grid[sr][sd - 1] = tv;
-  grid[tr][tdDay - 1] = sv;
+  td.classList.remove('drag-over');
+
+  const srcRow = dragSrc.row, srcDay = dragSrc.day;
+  const srcVal = grid[srcRow][srcDay - 1];
+  const tgtVal = grid[tgtRow][tgtDay - 1];
+
+  grid[srcRow][srcDay - 1] = tgtVal;
+  grid[tgtRow][tgtDay - 1] = srcVal;
+
   dragSrc = null;
   renderBody();
   renderSummary();
+  saveGrid();
+});
+
+/* ---------------- Reset & dropdown events ---------------- */
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (!confirm('Reset this month back to the default rotation pattern? Saved edits for this month will be removed.')) return;
+  localStorage.removeItem(storageKey());
+  initSchedule();
 });
 
 monthSel.addEventListener('change', initSchedule);
 yearSel.addEventListener('change', initSchedule);
+
 initSchedule();
 
-/* Background electricity animation */
+/* ==================================================================
+   LIGHT-THEME ELECTRICITY ANIMATION CANVAS
+================================================================== */
 const canvas = document.getElementById('powerCanvas');
 const ctx = canvas.getContext('2d');
 let W, H, particles = [], arcs = [];
-function resizeCanvas(){ W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
-addEventListener('resize', resizeCanvas); resizeCanvas();
 
-for (let i = 0; i < 45; i++){
-  particles.push({
-    x: Math.random()*W, y: Math.random()*H,
-    vx: (Math.random()-.5)*.45, vy: (Math.random()-.5)*.45,
-    r: Math.random()*1.5+.5, hue: Math.random()>.55 ? 200 : 38
-  });
-}
-function draw(){
-  ctx.clearRect(0,0,W,H);
-  ctx.strokeStyle = 'rgba(2,132,199,0.055)';
-  for(let x=0;x<W;x+=52){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
-  for(let y=0;y<H;y+=52){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
-  particles.forEach(p => {
-    p.x=(p.x+p.vx+W)%W; p.y=(p.y+p.vy+H)%H;
-    ctx.beginPath();
-    ctx.fillStyle = `hsla(${p.hue},85%,55%,0.38)`;
-    ctx.shadowColor = `hsla(${p.hue},90%,50%,0.55)`;
-    ctx.shadowBlur = 5;
-    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
-    ctx.fill();
-  });
-  ctx.shadowBlur = 0;
-  if (Math.random() < 0.06){
-    arcs.push({ x: Math.random()*W, y: Math.random()*H*.5, life:1, color: Math.random()>.5?'#0284c7':'#d97706' });
+function resizeCanvas(){ W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function createParticles(){
+  particles = [];
+  const count = Math.min(55, Math.floor((W * H) / 32000));
+  for (let i = 0; i < count; i++){
+    particles.push({
+      x: Math.random() * W, y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 0.45, vy: (Math.random() - 0.5) * 0.45,
+      r: Math.random() * 1.5 + 0.5,
+      hue: Math.random() > 0.55 ? 200 : 38
+    });
   }
-  for (let i = arcs.length-1; i>=0; i--){
-    const a = arcs[i]; a.life -= 0.08;
-    if (a.life <= 0){ arcs.splice(i,1); continue; }
-    ctx.save();
-    ctx.globalAlpha = a.life*0.38;
-    ctx.strokeStyle = a.color;
-    ctx.lineWidth = 1.3;
+}
+createParticles();
+
+function spawnArc(){
+  if (Math.random() > 0.06) return;
+  const startX = Math.random() * W, startY = Math.random() * H * 0.55;
+  const segments = [];
+  let x = startX, y = startY;
+  const steps = 5 + Math.floor(Math.random() * 4);
+  for (let i = 0; i < steps; i++){ x += (Math.random() - 0.5) * 65; y += Math.random() * 30 + 8; segments.push({x, y}); }
+  arcs.push({ pts:[{x:startX,y:startY},...segments], life:1, decay:0.07+Math.random()*0.04, color: Math.random()>0.5?'#0284c7':'#d97706' });
+}
+
+function drawBackground(){
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle = 'rgba(2,132,199,0.055)'; ctx.lineWidth = 1;
+  const gridSize = 52;
+  for (let x = 0; x < W; x += gridSize){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y = 0; y < H; y += gridSize){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  for (let p of particles){
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+    if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
     ctx.beginPath();
-    let x=a.x, y=a.y; ctx.moveTo(x,y);
-    for(let j=0;j<5;j++){ x+=(Math.random()-.5)*65; y+=Math.random()*30+8; ctx.lineTo(x,y); }
+    ctx.fillStyle = `hsla(${p.hue}, 85%, 55%, 0.38)`;
+    ctx.shadowColor = `hsla(${p.hue}, 90%, 50%, 0.55)`;
+    ctx.shadowBlur = 5;
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+
+  spawnArc();
+  for (let i = arcs.length - 1; i >= 0; i--){
+    const a = arcs[i]; a.life -= a.decay;
+    if (a.life <= 0){ arcs.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = a.life * 0.38;
+    ctx.strokeStyle = a.color; ctx.lineWidth = 1.3;
+    ctx.shadowColor = a.color; ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.moveTo(a.pts[0].x, a.pts[0].y);
+    for (let j = 1; j < a.pts.length; j++) ctx.lineTo(a.pts[j].x, a.pts[j].y);
     ctx.stroke();
     ctx.restore();
   }
-  requestAnimationFrame(draw);
+  requestAnimationFrame(drawBackground);
 }
-draw();
+drawBackground();
 </script>
 </body>
 </html>
